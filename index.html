@@ -116,8 +116,16 @@ dialog::backdrop{background:#3a2e3966}
  .tabs button.on{margin:0;padding:8px 14px}
  .grid{grid-template-columns:1fr}
 }
-@media(max-width:600px){.pig{padding:6px;font-size:0}.dl li{grid-template-columns:20px minmax(0,1fr) 32px}.dl li input[type=date]{grid-column:2}}
-@media(max-width:420px){.ld{grid-template-columns:1fr}.ld>div+div{border:0;padding:0}.dl li{grid-template-columns:20px minmax(0,1fr) 32px}.dl li input[type=date]{grid-column:2}.shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:44px 16px}.who .av{width:72px;height:72px}}
+.dbtn{min-height:40px;border-bottom:1.5px dashed var(--line);font-family:"Klee One",cursive;font-weight:600;text-align:left;padding:0 4px;white-space:nowrap;width:100%}
+.dbtn:empty::before,.dbtn.vide{color:var(--mute);font-weight:400}
+.wheels{position:relative;display:grid;grid-template-columns:1fr 1.5fr 1.3fr;gap:6px;height:200px;margin:4px 0 8px}
+.wheels::before{content:"";position:absolute;left:0;right:0;top:80px;height:40px;border-radius:10px;background:repeating-linear-gradient(45deg,#f6b8c855 0 6px,#fbd3dd55 6px 12px);box-shadow:inset 0 0 0 1.5px #f6b8c8}
+.wh{position:relative;overflow-y:auto;scroll-snap-type:y mandatory;padding:80px 0;scrollbar-width:none;overscroll-behavior:contain;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.wh::-webkit-scrollbar{display:none}
+.wh div{height:40px;line-height:40px;text-align:center;scroll-snap-align:center;font-family:"Klee One",cursive;font-size:18px;color:var(--mute);cursor:pointer;transition:transform .15s}
+.wh div.on{color:var(--ink);font-weight:600;transform:scale(1.12)}
+@media(max-width:600px){.pig{padding:6px;font-size:0}.dl li{grid-template-columns:20px minmax(0,1fr) 32px}.dl li .dbtn{grid-column:2}}
+@media(max-width:420px){.ld{grid-template-columns:1fr}.ld>div+div{border:0;padding:0}.dl li{grid-template-columns:20px minmax(0,1fr) 32px}.shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:44px 16px}.who .av{width:72px;height:72px}}
 @media(prefers-reduced-motion:reduce){.book{transition:none}}
 </style>
 </head>
@@ -135,6 +143,13 @@ dialog::backdrop{background:#3a2e3966}
  <symbol id="clip" viewBox="0 0 96 58"><path d="M30 30L22 6h52l-8 24" fill="none" stroke="#9aa0a8" stroke-width="4" stroke-linejoin="round"/><path d="M14 28h68l-6 26H20z" fill="#2d2a33"/><path d="M18 31h60" stroke="#5b5763" stroke-width="2"/></symbol>
 </defs></svg>
 
+<dialog id="dp"><div class="form">
+ <h2>Choisir une date</h2>
+ <div class="wheels"><div class="wh" id="wd" tabindex="0" aria-label="Jour"></div><div class="wh" id="wm" tabindex="0" aria-label="Mois"></div><div class="wh" id="wy" tabindex="0" aria-label="Année (facultative)"></div></div>
+ <p class="muted" style="margin:0">Fais défiler les roues. Pas d’année ? Remonte tout en haut sur « — ».</p>
+ <div class="row"><button class="btn" type="button" id="dpclr">Effacer</button><button class="btn main" type="button" id="dpok">C'est noté</button></div>
+</div></dialog>
+
 <main id="app"><p class="muted">Ouverture du carnet…</p></main>
 
 <button class="pig" id="addbtn" type="button" aria-label="Nouvelle fiche"><svg><use href="#pig"/></svg>Ajouter</button>
@@ -145,7 +160,7 @@ dialog::backdrop{background:#3a2e3966}
  <label><span>Prénom et nom</span><input name="name" required autocomplete="off"></label>
  <label><span>Pseudo</span><input name="pseudo" autocomplete="off"></label>
  <label><span>Qui c'est pour toi ?</span><input name="role" placeholder="ami·e, collègue, cousine…" autocomplete="off"></label>
- <label><span>Anniversaire</span><input name="anniv" type="date"></label>
+ <label><span>Anniversaire</span><button type="button" class="dbtn vide" id="dpnew">Choisir une date</button><input type="hidden" name="anniv"></label>
  <div class="row"><button class="btn" type="button" id="cancel">Annuler</button><button class="btn main">Créer la fiche</button></div>
 </form></dialog>
 
@@ -183,14 +198,17 @@ function save(c, gone) {
  else { clearTimeout(timers[c.id]); timers[c.id] = setTimeout(() => put(c), 600); }
 }
 
+const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const DRE = /(\d{4})?-(\d\d)-(\d\d)$/; // "1998-12-19" ou "--12-19" (sans année)
+const fmt = v => { const m = DRE.exec(v || ''); return m ? `${+m[3]} ${MOIS[m[2] - 1]}${m[1] ? ' ' + m[1] : ''}` : 'Choisir une date'; };
 const today = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
 function upcoming() {
  const t = today(), out = [];
  list.forEach(c => c.dates.forEach(x => {
-  const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(x.d || ''); if (!m) return;
+  const m = DRE.exec(x.d || ''); if (!m) return;
   let n = new Date(t.getFullYear(), m[2] - 1, +m[3]);
   if (n < t) n = new Date(t.getFullYear() + 1, m[2] - 1, +m[3]);
-  const days = Math.round((n - t) / 864e5), age = /anniv/i.test(x.l) && !/ de /i.test(x.l) ? n.getFullYear() - m[1] : 0;
+  const days = Math.round((n - t) / 864e5), age = m[1] && /anniv/i.test(x.l) && !/ de /i.test(x.l) ? n.getFullYear() - m[1] : 0;
   out.push({ c, l: x.l || 'Date', days, age, n });
  }));
  return out.sort((a, b) => a.days - b.days).slice(0, 6);
@@ -233,7 +251,7 @@ const PAGES = {
   <div style="flex:1">${inp('name', 'Prénom Nom', 'big')}${inp('pseudo', 'Pseudo')}${inp('role', 'Rôle / relation')}</div></header>
   <div class="grid">
    <section class="box ld"><div><h3>Like</h3>${lst('likes')}</div><div><h3>Dislike</h3>${lst('dislikes')}</div></section>
-   <section class="box"><h3>Dates</h3><ul class="lst dl">${c.dates.map((d, i) => `<li>${use('s-' + STK[i % STK.length])}${inp('dates.' + i + '.l', 'Anniv, rencontre…')}${inp('dates.' + i + '.d', 'Date', '', 'date')}<button class="x" data-del="dates.${i}" aria-label="Retirer">×</button></li>`).join('')}</ul><button class="add" data-add="dates">+ ajouter une date</button></section>
+   <section class="box"><h3>Dates</h3><ul class="lst dl">${c.dates.map((d, i) => `<li>${use('s-' + STK[i % STK.length])}${inp('dates.' + i + '.l', 'Anniv, rencontre…')}<button type="button" class="dbtn${d.d ? '' : ' vide'}" data-dp="dates.${i}.d">${fmt(d.d)}</button><button class="x" data-del="dates.${i}" aria-label="Retirer">×</button></li>`).join('')}</ul><button class="add" data-add="dates">+ ajouter une date</button></section>
    <section class="box">${use('s-flower', 'flower stk-f')}<h3>Wishlist</h3>${lst('wish')}</section>
    <section class="box notes"><h3>Notes</h3><textarea data-p="notes" aria-label="Notes">${esc(c.notes)}</textarea>${use('cat', 'cat')}</section>
   </div>`,
@@ -279,7 +297,9 @@ document.addEventListener('change', async e => {
 document.addEventListener('click', e => {
  const b = e.target.closest('button'); if (!b) return;
  const d = b.dataset, c = cur;
- if (b.id === 'addbtn' || 'new' in d) { $('#nf').reset(); return $('#dlg').showModal(); }
+ if (b.id === 'addbtn' || 'new' in d) { $('#nf').reset(); $('#dpnew').textContent = fmt(''); $('#dpnew').className = 'dbtn vide'; return $('#dlg').showModal(); }
+ if (b.id === 'dpnew') { const h = $('[name=anniv]'); return pick(h.value, v => { h.value = v; b.textContent = fmt(v); b.classList.toggle('vide', !v); }); }
+ if (d.dp && c) return pick(get(d.dp), v => { setp(d.dp, v); save(c); fiche(c); });
  if (b.id === 'cancel') return $('#dlg').close();
  if (!c) return;
  if (d.tab) tab = d.tab;
@@ -325,6 +345,34 @@ document.addEventListener('pointerup', () => {
  if (last.el === el.dataset.s && Date.now() - last.t < 400) { cur.stickers.splice(+el.dataset.s, 1); last = { t: 0, el: null }; save(cur); return fiche(cur); }
  last = { t: Date.now(), el: el.dataset.s };
 });
+
+// roues du sélecteur de date
+const Y0 = new Date().getFullYear();
+const COLS = { wd: Array.from({ length: 31 }, (_, i) => i + 1), wm: MOIS, wy: ['—', ...Array.from({ length: Y0 + 2 - 1920 }, (_, i) => Y0 + 1 - i)] };
+const idx = id => Math.round($('#' + id).scrollTop / 40);
+const mark = id => { const i = idx(id); [...$('#' + id).children].forEach((c, j) => c.classList.toggle('on', j === i)); };
+for (const id in COLS) {
+ const w = $('#' + id);
+ w.innerHTML = COLS[id].map((v, i) => `<div data-i="${i}">${v}</div>`).join('');
+ w.addEventListener('scroll', () => mark(id), { passive: true });
+ w.addEventListener('click', e => { const i = e.target.dataset?.i; if (i != null) w.scrollTo({ top: i * 40, behavior: 'smooth' }); });
+ w.addEventListener('keydown', e => { const k = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (k) { e.preventDefault(); w.scrollTo({ top: (idx(id) + k) * 40, behavior: 'smooth' }); } });
+}
+let dpCb = null;
+function pick(v, cb) {
+ dpCb = cb;
+ const m = DRE.exec(v || ''), t = new Date();
+ const at = { wd: m ? m[3] - 1 : t.getDate() - 1, wm: m ? m[2] - 1 : t.getMonth(), wy: m?.[1] ? Math.max(0, COLS.wy.indexOf(+m[1])) : 0 };
+ $('#dp').showModal();
+ for (const id in at) { $('#' + id).scrollTop = at[id] * 40; mark(id); }
+}
+$('#dpok').onclick = () => {
+ const y = COLS.wy[idx('wy')], mo = idx('wm') + 1, has = typeof y === 'number';
+ const d = Math.min(idx('wd') + 1, new Date(has ? y : 2000, mo, 0).getDate());
+ dpCb((has ? y : '-') + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0'));
+ $('#dp').close();
+};
+$('#dpclr').onclick = () => { dpCb(''); $('#dp').close(); };
 
 render();
 
