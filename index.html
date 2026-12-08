@@ -345,7 +345,7 @@ function fiche(c, dir) {
  $('#fab').innerHTML = use('s-sparkle', 'stk-f') + '<span>Déco</span>'; $('#fab').dataset.act = 'deco'; $('#fab').setAttribute('aria-label', 'Décorer la fiche');
  $('#app').innerHTML = `<div class="bar"><a href="#" class="back">← Carnet</a><span class="muted" id="st"></span></div>
  <div ${skin(c)} folder">${use('clip', 'clip')}
-  <div class="paper ${dir ? 'in-' + dir : ''}" id="paper">${c.stickers.map((s, i) => `<svg class="stk stk-f" data-s="${i}" style="left:${+s.x}%;top:${+s.y}%;rotate:${+s.r}deg"><use href="#s-${esc(s.k)}"/></svg>`).join('')}${PAGES[tab](c)}</div>
+  <div class="paper ${dir ? 'in-' + dir : ''}" id="paper">${c.stickers.map((s, i) => (s.t || 'main') !== tab ? '' : `<svg class="stk stk-f" data-s="${i}" style="left:${+s.x}%;top:${+s.y}%;rotate:${+s.r}deg"><use href="#s-${esc(s.k)}"/></svg>`).join('')}${PAGES[tab](c)}</div>
   <nav class="tabs" aria-label="Pages de la fiche">${TABS.map(([k, l], i) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}" style="--t:${COLORS[(COLORS.indexOf(c.color) + i + 1) % 5]}">${l}</button>`).join('')}</nav>
  </div>
  <p class="muted hint">Balaye la feuille vers la gauche ou la droite pour changer d’onglet.</p>`;
@@ -357,7 +357,7 @@ function deco() {
   <span class="lab">Planche de stickers</span><div class="plan">${STK.map(k => `<button data-stk="${k}" aria-label="Ajouter ce sticker">${use('s-' + k, 'i stk-f')}</button>`).join('')}</div>
   <span class="lab">Couleur</span><div class="sws">${COLORS.map(k => `<button class="sw ${c.color === k ? 'on' : ''} m-${esc(c.motif)}" style="--s:${k}" data-color="${k}" aria-label="Couleur"></button>`).join('')}</div>
   <span class="lab">Motif</span><div class="sws">${MOTIFS.map(([k, l]) => `<button class="sw ${c.motif === k ? 'on' : ''} m-${k}" style="--s:${esc(c.color)}" data-motif="${k}" aria-label="${l}" title="${l}"></button>`).join('')}</div>
-  <p class="muted" style="margin:0">Glisse un sticker pour le déplacer, tape deux fois dessus pour l’enlever. La breloque du carnet = le dernier sticker posé.</p>
+  <p class="muted" style="margin:0">Le sticker se colle sur l’onglet ouvert. Glisse-le pour le déplacer, tape deux fois dessus pour l’enlever. La breloque du carnet = le dernier sticker posé.</p>
   <div class="row"><button class="del" data-delc>Supprimer la fiche</button><button class="btn" data-close>Fermer</button></div>`;
 }
 
@@ -405,7 +405,7 @@ document.addEventListener('click', e => {
  else if (d.stk) {
   $('#sheet').close();
   const r = $('#paper').getBoundingClientRect(), y = ((innerHeight / 2 - r.top) / r.height) * 100;
-  c.stickers.push({ k: d.stk, x: Math.round(15 + Math.random() * 70), y: Math.round(Math.max(4, Math.min(96, y + Math.random() * 16 - 8))), r: Math.round(Math.random() * 40 - 20) });
+  c.stickers.push({ t: tab, k: d.stk, x: Math.round(15 + Math.random() * 70), y: Math.round(Math.max(4, Math.min(96, y + Math.random() * 16 - 8))), r: Math.round(Math.random() * 40 - 20) });
   c.charm = d.stk;
  }
  else if (d.color) { c.color = d.color; deco(); }
