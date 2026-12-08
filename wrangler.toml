@@ -1,0 +1,8 @@
+name = "scrapfriends"
+pages_build_output_dir = "."
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "scrapfriends"
+database_id = "3c412611-ef93-4048-bd10-daa6e9d1fd1a"
