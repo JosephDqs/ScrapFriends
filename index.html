@@ -136,7 +136,7 @@ svg.i{width:100%;height:100%}
 .pr span{font-family:"Klee One",cursive;color:var(--mute)}
 .stk{position:absolute;width:54px;height:54px;z-index:3;touch-action:none;cursor:grab;translate:-50% -50%;transition:scale .15s}
 .stk.drag{scale:1.18;cursor:grabbing}
-.hint{margin-top:16px;text-align:center}.foot{justify-content:center;margin-top:18px}.foot .del{margin:0}
+.hint{margin-top:16px;text-align:center}.row.foot{justify-content:center;margin-top:18px}.foot .del{margin:0}
 
 /* feuilles */
 dialog{border:0;border-radius:22px;padding:28px 24px 24px;max-width:min(440px,94vw);width:100%;background:var(--paper);color:var(--ink);box-shadow:0 30px 60px -20px #3b2f3a99}
@@ -333,7 +333,7 @@ async function onAuth(f, mode) {
   const p = await derive(pw, salt), r = await derive(rc, salt), raw = b64(await S.exportKey('raw', mk)), priv = await enc(mk, await S.exportKey('jwk', ec.privateKey));
   const { token } = await api('signup', { name, salt, code: f.get('code'), auth: p.auth, wrap: await enc(p.kek, raw), rauth: r.auth, rwrap: await enc(r.kek, raw), pub: JSON.stringify(await S.exportKey('jwk', ec.publicKey)), priv });
   await start(name, token, raw, priv);
-  await put(norm({ name, role: 'C’est moi !' }));
+  await put(norm({ name, role: 'C’est moi !', me: 1 }));
   return $('#app').innerHTML = `<div class="form auth">${use('s-star', 'pigh stk-f')}<h1>Ton code de secours</h1>
    <p>Si tu oublies ton mot de passe, ce code est <b>la seule façon</b> de retrouver tes fiches : même nous ne pouvons pas les lire. Note-le ou fais une capture, et garde-le en dehors de l’app.</p>
    <p class="code">${rc.match(/.{4}/g).join('-')}</p><button class="btn main" type="button" data-go>Je l’ai noté</button></div>`;
@@ -358,6 +358,8 @@ async function load() {
  // fiches de l'ancienne version (gardées sur cet appareil) : on les range dans le compte
  const old = JSON.parse(localStorage.getItem('cop1') || '[]').filter(c => !['lea', 'malik', 'ines', 'tom'].includes(c.id)).map(norm);
  old.forEach(c => { list.push(c); put(c); }); localStorage.removeItem('cop1');
+ const moi = !list.some(c => c.me) && list.find(c => c.role === 'C’est moi !'); // comptes créés avant le drapeau « me »
+ if (moi) { moi.me = 1; moi.archived = false; put(moi); }
  render();
 }
 
@@ -471,7 +473,7 @@ function fiche(c, dir) {
   <nav class="tabs" aria-label="Pages de la fiche">${TABS.map(([k, l], i) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}" style="--t:${COLORS[(COLORS.indexOf(c.color) + i + 1) % 5]}">${l}</button>`).join('')}</nav>
  </div>
  <p class="muted hint">Balaye la feuille vers la gauche ou la droite pour changer d’onglet.</p>
- <div class="row foot"><button class="btn" data-archc>${c.archived ? 'Sortir des archives' : 'Archiver la fiche'}</button><button class="btn del" data-delc>Supprimer la fiche</button></div>`;
+ ${c.me ? '' : `<div class="row foot"><button class="btn" data-archc>${c.archived ? 'Sortir des archives' : 'Archiver la fiche'}</button><button class="btn del" data-delc>Supprimer la fiche</button></div>`}`;
  $('.tabs .on')?.scrollIntoView({ inline: 'center', block: 'nearest' });
 }
 function deco() {
@@ -481,8 +483,8 @@ function deco() {
   <span class="lab">Couleur</span><div class="sws">${COLORS.map(k => `<button class="sw ${c.color === k ? 'on' : ''} m-${esc(c.motif)}" style="--s:${k}" data-color="${k}" aria-label="Couleur"></button>`).join('')}</div>
   <span class="lab">Motif</span><div class="sws">${MOTIFS.map(([k, l]) => `<button class="sw ${c.motif === k ? 'on' : ''} m-${k}" style="--s:${esc(c.color)}" data-motif="${k}" aria-label="${l}" title="${l}"></button>`).join('')}</div>
   <p class="muted" style="margin:0">Le sticker se colle sur l’onglet ouvert. Glisse-le pour le déplacer, tape deux fois dessus pour l’enlever. La breloque du carnet = le dernier sticker posé.</p>
-  <div class="row"><button class="btn" data-share>Partager</button><button class="btn" data-archc>${c.archived ? 'Sortir des archives' : 'Archiver'}</button></div>
-  <div class="row"><button class="del" data-delc>Supprimer la fiche</button><button class="btn" data-close>Fermer</button></div>`;
+  <div class="row"><button class="btn" data-share>Partager</button>${c.me ? '' : `<button class="btn" data-archc>${c.archived ? 'Sortir des archives' : 'Archiver'}</button>`}</div>
+  <div class="row">${c.me ? '' : '<button class="del" data-delc>Supprimer la fiche</button>'}<button class="btn" data-close>Fermer</button></div>`;
 }
 
 function render() {
@@ -534,6 +536,7 @@ document.addEventListener('click', e => {
  if (!c) return;
  if (d.act === 'deco') { deco(); return $('#sheet').showModal(); }
  if ('share' in d) { shareSheet(); return $('#sheet').open || $('#sheet').showModal(); }
+ if (c.me && ('archc' in d || 'delc' in d)) return; // sa propre fiche reste toujours là
  if ('archc' in d) { c.archived = !c.archived; save(c); $('#sheet').close(); return location.hash = ''; }
  if (d.dp) return pick(get(d.dp), v => { setp(d.dp, v); save(c); fiche(c); });
  let dir;
