@@ -136,7 +136,7 @@ svg.i{width:100%;height:100%}
 .pr span{font-family:"Klee One",cursive;color:var(--mute)}
 .stk{position:absolute;width:54px;height:54px;z-index:3;touch-action:none;cursor:grab;translate:-50% -50%;transition:scale .15s}
 .stk.drag{scale:1.18;cursor:grabbing}
-.hint{margin-top:16px;text-align:center}
+.hint{margin-top:16px;text-align:center}.foot{justify-content:center;margin-top:18px}.foot .del{margin:0}
 
 /* feuilles */
 dialog{border:0;border-radius:22px;padding:28px 24px 24px;max-width:min(440px,94vw);width:100%;background:var(--paper);color:var(--ink);box-shadow:0 30px 60px -20px #3b2f3a99}
@@ -470,7 +470,8 @@ function fiche(c, dir) {
   <div class="paper ${dir ? 'in-' + dir : ''}" id="paper">${c.stickers.map((s, i) => (s.t || 'main') !== tab ? '' : `<svg class="stk stk-f" data-s="${i}" style="left:${+s.x}%;top:${+s.y}%;rotate:${+s.r}deg"><use href="#s-${esc(s.k)}"/></svg>`).join('')}${PAGES[tab](c)}</div>
   <nav class="tabs" aria-label="Pages de la fiche">${TABS.map(([k, l], i) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}" style="--t:${COLORS[(COLORS.indexOf(c.color) + i + 1) % 5]}">${l}</button>`).join('')}</nav>
  </div>
- <p class="muted hint">Balaye la feuille vers la gauche ou la droite pour changer d’onglet.</p>`;
+ <p class="muted hint">Balaye la feuille vers la gauche ou la droite pour changer d’onglet.</p>
+ <div class="row foot"><button class="btn" data-archc>${c.archived ? 'Sortir des archives' : 'Archiver la fiche'}</button><button class="btn del" data-delc>Supprimer la fiche</button></div>`;
  $('.tabs .on')?.scrollIntoView({ inline: 'center', block: 'nearest' });
 }
 function deco() {
